@@ -94,6 +94,7 @@ function App() {
     return selectedDesa?.jarakKm ?? null
   }, [jarakManualKm, selectedDesa])
 
+  /*
   const biayaTransport = useMemo(() => {
     if (jarakSatuArahKm == null || jarakSatuArahKm < 0) return 0
     if (hariLapangan <= 0) return 0
@@ -103,6 +104,9 @@ function App() {
       jumlahPerjalananPp: hariLapangan,
     })
   }, [jarakSatuArahKm, hariLapangan])
+  */
+
+  const biayaTransport = 0
 
   const biayaLainNum = Number(biayaLain.replace(',', '.')) || 0
 
@@ -215,6 +219,7 @@ function App() {
               </div>
             </div>
 
+            {/*
             <div className="transport-block">
               <div className="row-2">
                 <div className="field">
@@ -303,6 +308,7 @@ function App() {
                 </div>
               </div>
             </div>
+            */}
 
             <div className="field">
               <label htmlFor="tambahan">
