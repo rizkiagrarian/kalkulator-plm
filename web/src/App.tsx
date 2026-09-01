@@ -396,7 +396,7 @@ function App() {
                         <td>
                           Transportasi
                           <div className="hint">
-                            {formatNumber(jarakSatuArahKm, 2)} km × 2 ×{' '}
+                            {formatNumber(jarakSatuArahKm ?? 0, 2)} km × 2 ×{' '}
                             {formatIdr(DEFAULT_TARIF_PER_KM)}/km ×{' '}
                             {formatNumber(hariLapangan)} PP · tanpa indeks
                           </div>
