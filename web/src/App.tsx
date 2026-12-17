@@ -23,6 +23,12 @@ import {
 } from './lib/calculate'
 import { estimasiTransport } from './lib/haversine'
 
+/**
+ * Pemecahan biaya internal (alokasi per bucket + rincian gaji) hanya untuk
+ * pemakaian internal. Disembunyikan di versi publik.
+ */
+const SHOW_INTERNAL = false
+
 function App() {
   const [luasInput, setLuasInput] = useState('1500')
   const [jenisProperti, setJenisProperti] =
@@ -452,7 +458,7 @@ function App() {
         </section>
       </div>
 
-      {result && (
+      {SHOW_INTERNAL && result && (
         <>
           <div className="layout secondary">
             <section className="panel full-span">
