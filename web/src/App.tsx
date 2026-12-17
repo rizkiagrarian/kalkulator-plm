@@ -362,44 +362,29 @@ function App() {
                   <thead>
                     <tr>
                       <th>Komponen</th>
-                      <th>Jam</th>
-                      <th>Hari</th>
-                      <th>Bulan</th>
-                      <th>Subtotal (× indeks)</th>
+                      <th>Subtotal</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="section">
-                      <td colSpan={5}>Biaya personil</td>
+                      <td colSpan={2}>Biaya personil</td>
                     </tr>
                     {result.lines
                       .filter((l) => l.kind === 'personil')
                       .map((line) => (
                         <tr key={line.key}>
                           <td>{line.label}</td>
-                          <QtyCell value={line.sbojQty} />
-                          <QtyCell value={line.sbohQty} />
-                          <QtyCell value={line.sbobQty} />
                           <td>{formatIdr(line.total * faktorIndeks)}</td>
                         </tr>
                       ))}
                     <tr className="section">
-                      <td colSpan={5}>Biaya non-personil</td>
+                      <td colSpan={2}>Biaya non-personil</td>
                     </tr>
                     {result.lines
                       .filter((l) => l.kind === 'nonPersonil')
                       .map((line) => (
                         <tr key={line.key}>
-                          <td>
-                            {line.label}
-                            <div className="hint">
-                              {formatNumber(line.sbohQty)} hari ×{' '}
-                              {formatIdr(line.sbohRate * faktorIndeks)}
-                            </div>
-                          </td>
-                          <QtyCell value={0} />
-                          <QtyCell value={line.sbohQty} />
-                          <QtyCell value={0} />
+                          <td>{line.label}</td>
                           <td>{formatIdr(line.total * faktorIndeks)}</td>
                         </tr>
                       ))}
@@ -413,9 +398,6 @@ function App() {
                             {formatNumber(hariLapangan)} PP · tanpa indeks
                           </div>
                         </td>
-                        <QtyCell value={0} />
-                        <QtyCell value={0} />
-                        <QtyCell value={0} />
                         <td>{formatIdr(biayaTransport)}</td>
                       </tr>
                     )}
@@ -428,27 +410,17 @@ function App() {
                             (sudah × indeks)
                           </div>
                         </td>
-                        <QtyCell value={0} />
-                        <QtyCell value={0} />
-                        <QtyCell value={0} />
                         <td>{formatIdr(biayaLainNum * faktorIndeks)}</td>
                       </tr>
                     )}
                     <tr className="total-row">
-                      <td colSpan={4}>Total</td>
+                      <td>Total</td>
                       <td>{formatIdr(result.totalAkhir)}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <p className="note">
-                Subtotal personil & non-personil (kecuali transport) sudah
-                dikalikan indeks daerah dan indeks jenis pengukuran.
-                Transportasi digabung ke total tanpa indeks. Komunikasi
-                dihitung per hari (sesuai rumus & contoh pedoman), bukan per
-                bulan.
-              </p>
             </>
           ) : (
             <div className="empty">
