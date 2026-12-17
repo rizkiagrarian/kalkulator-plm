@@ -107,7 +107,13 @@ h2,
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Cegah tabel lebar mendorong kolom grid melebihi layar */
+  .layout > *,
+  .pendapatan-grid > * {
+    min-width: 0;
   }
 }
 
@@ -601,6 +607,60 @@ td.zero {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .app {
+    width: calc(100% - 1.5rem);
+    padding-top: 1.25rem;
+  }
+
+  .hero .eyebrow {
+    font-size: 0.72rem;
+  }
+
+  .hero p {
+    font-size: 0.95rem;
+  }
+
+  .panel {
+    padding: 1rem 0.95rem 1.1rem;
+  }
+
+  .result-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+
+  .result-total {
+    text-align: left;
+  }
+
+  /* Tabel dipadatkan agar kolom subtotal tetap terlihat tanpa geser */
+  table {
+    min-width: 0;
+    font-size: 0.76rem;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.35rem;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 0.6rem;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 0.6rem;
+  }
+
+  td:last-child {
+    white-space: nowrap;
   }
 }
 
