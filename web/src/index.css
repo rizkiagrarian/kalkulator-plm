@@ -398,6 +398,7 @@ tr.total-row td:first-child {
 
 tr.subtotal-row td {
   font-weight: 700;
+  background: #f7f3ea;
   border-top: 1px solid var(--line);
 }
 

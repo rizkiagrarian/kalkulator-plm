@@ -342,9 +342,14 @@ function App() {
               <div className="result-head">
                 <h2>Hasil perhitungan</h2>
                 <div className="result-total">
-                  <span className="label">Total imbal jasa</span>
-                  <span className="value" key={Math.round(result.totalAkhir)}>
-                    {formatIdr(result.totalAkhir)}
+                  <span className="label">
+                    Total imbal jasa + PPN {formatNumber(PPN_RATE * 100)}%
+                  </span>
+                  <span
+                    className="value"
+                    key={Math.round(result.totalDenganPpn)}
+                  >
+                    {formatIdr(result.totalDenganPpn)}
                   </span>
                 </div>
               </div>
