@@ -11,7 +11,10 @@ import {
   luasBandMasyarakatLabels,
   resolveLuasBandMasyarakat,
 } from './data/kebutuhanMasyarakat'
-import { optionalNonPersonilNote } from './data/nonPersonil'
+import {
+  INFORMASI_SPASIAL_FLAT,
+  optionalNonPersonilNote,
+} from './data/nonPersonil'
 import type { JenisProperti } from './data/types'
 import {
   calculate,
@@ -19,6 +22,7 @@ import {
   formatNumber,
   formatPct,
   pendapatanOrder,
+  PPN_RATE,
   type BucketPendapatan,
 } from './lib/calculate'
 import { estimasiTransport } from './lib/haversine'
@@ -126,6 +130,7 @@ function App() {
       billingIndex: defaultBillingIndex,
       biayaTambahan: biayaLainNum,
       biayaTransport,
+      biayaInformasiSpasial: INFORMASI_SPASIAL_FLAT,
     })
   }, [
     luasBandMasyarakat,
@@ -388,6 +393,12 @@ function App() {
                           <td>{formatIdr(line.total * faktorIndeks)}</td>
                         </tr>
                       ))}
+                    {result.biayaInformasiSpasial > 0 && (
+                      <tr>
+                        <td>Informasi Spasial</td>
+                        <td>{formatIdr(result.biayaInformasiSpasial)}</td>
+                      </tr>
+                    )}
                     {biayaTransport > 0 && (
                       <tr>
                         <td>
@@ -403,19 +414,21 @@ function App() {
                     )}
                     {biayaLainNum > 0 && (
                       <tr>
-                        <td>
-                          Biaya lain
-                          <div className="hint">
-                            Lump sum {formatIdr(biayaLainNum * faktorIndeks)}{' '}
-                            (sudah × indeks)
-                          </div>
-                        </td>
-                        <td>{formatIdr(biayaLainNum * faktorIndeks)}</td>
+                        <td>Biaya lain</td>
+                        <td>{formatIdr(result.biayaTambahan)}</td>
                       </tr>
                     )}
-                    <tr className="total-row">
+                    <tr className="subtotal-row">
                       <td>Total</td>
                       <td>{formatIdr(result.totalAkhir)}</td>
+                    </tr>
+                    <tr>
+                      <td>PPN {formatNumber(PPN_RATE * 100)}%</td>
+                      <td>{formatIdr(result.ppn)}</td>
+                    </tr>
+                    <tr className="total-row">
+                      <td>Total + PPN {formatNumber(PPN_RATE * 100)}%</td>
+                      <td>{formatIdr(result.totalDenganPpn)}</td>
                     </tr>
                   </tbody>
                 </table>

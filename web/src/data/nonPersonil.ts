@@ -32,6 +32,9 @@ export const nonPersonilOrder: NonPersonilRole[] = [
   'konsumsi',
 ]
 
+/** Informasi Spasial — biaya flat per berkas (kebijakan KJSB), tanpa indeks */
+export const INFORMASI_SPASIAL_FLAT = 100_000
+
 /** Transportasi & laporan: lump sum / reimbursable — diisi manual di UI */
 export const optionalNonPersonilNote =
   'Transportasi darat/air/udara, akomodasi, dan laporan bersifat lump sum atau reimbursable at cost sesuai kebijakan KJSB.'

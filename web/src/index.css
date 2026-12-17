@@ -396,6 +396,11 @@ tr.total-row td:first-child {
   text-align: left;
 }
 
+tr.subtotal-row td {
+  font-weight: 700;
+  border-top: 1px solid var(--line);
+}
+
 td.zero {
   color: var(--muted);
 }

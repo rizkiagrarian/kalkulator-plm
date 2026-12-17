@@ -45,10 +45,12 @@ export interface CalculationInput {
   jenisProperti?: JenisProperti
   indeksDaerah: number
   billingIndex?: Partial<Record<PersonilRole, number>>
-  /** Laporan / akomodasi / lump sum — ikut dikalikan indeks */
+  /** Laporan / akomodasi / lump sum — dijumlahkan ke total tanpa indeks */
   biayaTambahan?: number
   /** Transportasi — dijumlahkan ke total tanpa dikalikan indeks */
   biayaTransport?: number
+  /** Informasi Spasial — biaya flat, dijumlahkan ke total tanpa indeks */
+  biayaInformasiSpasial?: number
 }
 
 export type InternalBucketKey =
@@ -113,16 +115,22 @@ export interface BucketPendapatan {
 
 export interface CalculationResult {
   lines: LineItem[]
-  /** Jumlah komponen sebelum indeks (tanpa transport) */
+  /** Jumlah komponen personil & non-personil sebelum indeks (tanpa biaya flat) */
   grandTotal: number
   indeksDaerah: number
   indeksJenis: number
+  /** Total imbal jasa sebelum PPN */
   totalAkhir: number
+  /** PPN atas totalAkhir */
+  ppn: number
+  totalDenganPpn: number
   kebutuhan: KebutuhanRow
-  /** Biaya tambahan yang ikut indeks (laporan/akomodasi) */
+  /** Biaya lain (laporan/akomodasi) — tanpa indeks */
   biayaTambahan: number
   /** Transportasi — tanpa indeks */
   biayaTransport: number
+  /** Informasi Spasial — tanpa indeks */
+  biayaInformasiSpasial: number
   internal: InternalBucket[]
   pendapatan: Record<InternalBucketKey, BucketPendapatan>
   /** Alias kompatibilitas UI lama */
@@ -132,6 +140,9 @@ export interface CalculationResult {
 /** Tabel 1: BBS = 0,35×GD, Tunjangan = 0,2×GD */
 export const BBS_FACTOR = 0.35
 export const TUNJANGAN_FACTOR = 0.2
+
+/** Pajak Pertambahan Nilai */
+export const PPN_RATE = 0.11
 
 export function komponenGaji(gd: number) {
   const bbs = gd * BBS_FACTOR
@@ -197,19 +208,21 @@ const INTERNAL_MAP: Record<
   },
   kantor: {
     label: 'Kantor',
-    description: 'Administrasi + Operator + Drafter + Peralatan + tambahan',
+    description:
+      'Administrasi + Operator + Drafter + Peralatan + Informasi Spasial + tambahan',
     billingKeys: [
       'tenagaAdministrasi',
       'operatorKomputer',
       'drafter',
       'peralatan',
       '__tambahan__',
+      '__informasiSpasial__',
     ],
     personilRoles: ['tenagaAdministrasi', 'operatorKomputer', 'drafter'],
     operasionalKeys: ['peralatan'],
     includeTambahan: true,
     includeTransport: false,
-    note: 'Gaji staf kantor = GD + BBS + Tunjangan (Admin + Operator + Drafter), × indeks daerah × indeks jenis. Peralatan & biaya lain ikut indeks.',
+    note: 'Gaji staf kantor = GD + BBS + Tunjangan (Admin + Operator + Drafter), × indeks daerah × indeks jenis. Peralatan ikut indeks; biaya lain & informasi spasial tanpa indeks.',
   },
 }
 
@@ -284,25 +297,36 @@ function sumKeys(amounts: Record<string, number>, keys: string[]): number {
   return keys.reduce((sum, key) => sum + (amounts[key] ?? 0), 0)
 }
 
+/** Kunci biaya flat — masuk bucket apa adanya, tanpa indeks */
+const FLAT_KEYS = ['__tambahan__', '__informasiSpasial__']
+
 function buildInternal(
   lines: LineItem[],
   biayaTambahan: number,
   biayaTransport: number,
+  biayaInformasiSpasial: number,
   faktorIndeks: number,
 ): InternalBucket[] {
-  const amounts: Record<string, number> = { __tambahan__: biayaTambahan }
+  const amounts: Record<string, number> = {
+    __tambahan__: biayaTambahan,
+    __informasiSpasial__: biayaInformasiSpasial,
+  }
   for (const line of lines) amounts[line.key] = line.total
 
   const buckets = pendapatanOrder.map((key) => {
     const meta = INTERNAL_MAP[key]
-    const sebelumIndeks = sumKeys(amounts, meta.billingKeys)
+    const indexedKeys = meta.billingKeys.filter((k) => !FLAT_KEYS.includes(k))
+    const flatKeys = meta.billingKeys.filter((k) => FLAT_KEYS.includes(k))
+    const indexed = sumKeys(amounts, indexedKeys)
+    const flat = sumKeys(amounts, flatKeys)
     const transportAdd = meta.includeTransport ? biayaTransport : 0
-    const setelahIndeks = sebelumIndeks * faktorIndeks + transportAdd
+    const sebelumIndeks = indexed + flat
+    const setelahIndeks = indexed * faktorIndeks + flat + transportAdd
     return {
       key,
       label: meta.label,
       description: meta.description,
-      lineKeys: meta.billingKeys.filter((k) => k !== '__tambahan__'),
+      lineKeys: indexedKeys,
       sebelumIndeks,
       setelahIndeks,
       share: 0,
@@ -363,6 +387,7 @@ function buildBucketPendapatan(
   faktorIndeks: number,
   biayaTambahan: number,
   biayaTransport: number,
+  biayaInformasiSpasial: number,
 ): BucketPendapatan {
   const meta = INTERNAL_MAP[key]
   const lines = buildGajiLines(meta.personilRoles, kebutuhan, indexMap)
@@ -383,6 +408,17 @@ function buildBucketPendapatan(
     },
   )
 
+  if (meta.includeTambahan && biayaInformasiSpasial > 0) {
+    operasionalLines.push({
+      key: 'informasiSpasial',
+      label: 'Informasi Spasial',
+      qty: 1,
+      rate: biayaInformasiSpasial,
+      total: biayaInformasiSpasial,
+      applyIndeks: false,
+    })
+  }
+
   if (meta.includeTambahan && biayaTambahan > 0) {
     operasionalLines.push({
       key: 'tambahan',
@@ -390,6 +426,7 @@ function buildBucketPendapatan(
       qty: 1,
       rate: biayaTambahan,
       total: biayaTambahan,
+      applyIndeks: false,
     })
   }
 
@@ -432,6 +469,7 @@ function buildAllPendapatan(
   faktorIndeks: number,
   biayaTambahan: number,
   biayaTransport: number,
+  biayaInformasiSpasial: number,
 ): Record<InternalBucketKey, BucketPendapatan> {
   const entries = pendapatanOrder.map((key) => [
     key,
@@ -442,6 +480,7 @@ function buildAllPendapatan(
       faktorIndeks,
       biayaTambahan,
       biayaTransport,
+      biayaInformasiSpasial,
     ),
   ])
   return Object.fromEntries(entries) as Record<
@@ -473,8 +512,8 @@ export function calculate(input: CalculationInput): CalculationResult | null {
 
   const biayaTambahan = input.biayaTambahan ?? 0
   const biayaTransport = input.biayaTransport ?? 0
-  const grandTotal =
-    lines.reduce((sum, line) => sum + line.total, 0) + biayaTambahan
+  const biayaInformasiSpasial = input.biayaInformasiSpasial ?? 0
+  const grandTotal = lines.reduce((sum, line) => sum + line.total, 0)
 
   const indeksJenis =
     input.serviceType === 'masyarakat' && input.jenisProperti
@@ -482,13 +521,19 @@ export function calculate(input: CalculationInput): CalculationResult | null {
       : 1
 
   const faktorIndeks = input.indeksDaerah * indeksJenis
-  const totalAkhir = grandTotal * faktorIndeks + biayaTransport
+  const totalAkhir =
+    grandTotal * faktorIndeks +
+    biayaTambahan +
+    biayaTransport +
+    biayaInformasiSpasial
+  const ppn = totalAkhir * PPN_RATE
   const pendapatan = buildAllPendapatan(
     kebutuhan,
     indexMap,
     faktorIndeks,
     biayaTambahan,
     biayaTransport,
+    biayaInformasiSpasial,
   )
 
   return {
@@ -497,13 +542,17 @@ export function calculate(input: CalculationInput): CalculationResult | null {
     indeksDaerah: input.indeksDaerah,
     indeksJenis,
     totalAkhir,
+    ppn,
+    totalDenganPpn: totalAkhir + ppn,
     kebutuhan,
     biayaTambahan,
     biayaTransport,
+    biayaInformasiSpasial,
     internal: buildInternal(
       lines,
       biayaTambahan,
       biayaTransport,
+      biayaInformasiSpasial,
       faktorIndeks,
     ),
     pendapatan,
